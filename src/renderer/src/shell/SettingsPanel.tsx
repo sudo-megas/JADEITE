@@ -20,6 +20,13 @@ import { useTranslation } from 'react-i18next'
 
 import { PRICE_REFRESH_CHOICES, useAppStore } from '../store/app-store.js'
 import { PALETTES } from '@shared/theme/palettes/index.js'
+import {
+  DEFAULT_ZOOM_PERCENT,
+  MAX_ZOOM_PERCENT,
+  MIN_ZOOM_PERCENT,
+  ZOOM_STEP_PERCENT,
+  stepZoomPercent
+} from '@shared/zoom.js'
 import { LANGUAGES } from '../i18n/index.js'
 import { formatCount, formatDate, formatGrams, formatMoney, formatNumber } from '../i18n/format.js'
 import { useFrameStats } from '../store/frame-stats.js'
@@ -28,10 +35,12 @@ export function SettingsPanel(): ReactElement {
   const { t } = useTranslation()
   const paletteId = useAppStore((s) => s.paletteId)
   const language = useAppStore((s) => s.language)
+  const zoom = useAppStore((s) => s.zoom)
   const autoLockMinutes = useAppStore((s) => s.autoLockMinutes)
   const priceRefreshMinutes = useAppStore((s) => s.priceRefreshMinutes)
   const setPalette = useAppStore((s) => s.setPalette)
   const setLanguage = useAppStore((s) => s.setLanguage)
+  const setZoom = useAppStore((s) => s.setZoom)
   const setPriceRefreshMinutes = useAppStore((s) => s.setPriceRefreshMinutes)
 
   return (
@@ -76,6 +85,56 @@ export function SettingsPanel(): ReactElement {
           </li>
         ))}
       </ul>
+
+      <h2 className="settings-heading">{t('settings.zoom')}</h2>
+      <p className="lede">{t('settings.zoomHint')}</p>
+      <div className="zoom-control" data-testid="zoom-control">
+        <button
+          type="button"
+          className="zoom-step"
+          aria-label={t('settings.zoomOut')}
+          data-testid="zoom-out"
+          disabled={zoom <= MIN_ZOOM_PERCENT}
+          onClick={() => void setZoom(stepZoomPercent(zoom, -1))}
+        >
+          −
+        </button>
+        <input
+          id="zoom-slider"
+          type="range"
+          className="zoom-slider"
+          aria-label={t('settings.zoom')}
+          aria-valuetext={t('settings.zoomPercent', { percent: formatCount(zoom, language) })}
+          min={MIN_ZOOM_PERCENT}
+          max={MAX_ZOOM_PERCENT}
+          step={ZOOM_STEP_PERCENT}
+          value={zoom}
+          data-testid="zoom-slider"
+          onChange={(e) => void setZoom(Number(e.target.value))}
+        />
+        <button
+          type="button"
+          className="zoom-step"
+          aria-label={t('settings.zoomIn')}
+          data-testid="zoom-in"
+          disabled={zoom >= MAX_ZOOM_PERCENT}
+          onClick={() => void setZoom(stepZoomPercent(zoom, 1))}
+        >
+          +
+        </button>
+        <span className="zoom-value" data-testid="zoom-value">
+          {t('settings.zoomPercent', { percent: formatCount(zoom, language) })}
+        </span>
+        <button
+          type="button"
+          className="zoom-reset"
+          data-testid="zoom-reset"
+          disabled={zoom === DEFAULT_ZOOM_PERCENT}
+          onClick={() => void setZoom(DEFAULT_ZOOM_PERCENT)}
+        >
+          {t('settings.zoomReset')}
+        </button>
+      </div>
 
       <h2 className="settings-heading">{t('settings.language')}</h2>
       <div className="segmented" data-testid="language-switch">

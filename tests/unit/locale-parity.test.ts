@@ -172,7 +172,11 @@ describe('the Turkish and English catalogues carry the same keys', () => {
     // auto-lock firing mid-display stopped leaving the plaintext key rendered on
     // an unattended machine: the panel masks it and asks for a deliberate
     // re-reveal instead, and both need naming in the owner's own language.
-    expect(english.size).toBe(446)
-    expect(turkish.size).toBe(446)
+    //
+    // 452 for the UI zoom slider (`settings.zoom`, `settings.zoomHint`,
+    // `settings.zoomIn`, `settings.zoomOut`, `settings.zoomPercent`,
+    // `settings.zoomReset`).
+    expect(english.size).toBe(452)
+    expect(turkish.size).toBe(452)
   })
 })

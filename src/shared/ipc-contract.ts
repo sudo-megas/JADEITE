@@ -47,6 +47,7 @@ import type {
   BackupReceipt,
   BackupStatus
 } from './backup/types.js'
+import { DEFAULT_ZOOM_PERCENT } from './zoom.js'
 
 export const IPC = {
   vaultStatus: 'vault:status',
@@ -305,12 +306,15 @@ export interface AppConfig {
   /** A palette id; an unknown one falls back rather than propagating. */
   palette: string
   language: 'tr' | 'en'
+  /** UI scale percentage (e.g. 100 for 100%). */
+  zoom: number
 }
 
 export const DEFAULT_APP_CONFIG: Readonly<AppConfig> = {
   format: 1,
   palette: 'default-dark',
-  language: 'tr'
+  language: 'tr',
+  zoom: DEFAULT_ZOOM_PERCENT
 }
 
 /** The entire surface exposed to the renderer through the context bridge. */

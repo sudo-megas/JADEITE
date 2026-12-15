@@ -8,9 +8,10 @@
 
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, Menu, type MenuItemConstructorOptions } from 'electron'
 
 import { defaultDark } from '../shared/theme/palettes/default.js'
+import { readAppConfig } from './config/app-config.js'
 import { hardenSession, hardenWebContents } from './security/session.js'
 import { forwardLockEvents, registerIpcHandlers } from './security/ipc.js'
 import { startIdleWatch, stopIdleWatch } from './idle.js'
@@ -136,6 +137,19 @@ function createWindow(): void {
     mainWindow = null
   })
 
+  // Apply persisted zoom factor immediately and across document loads, and
+  // prevent unpersisted pinch-to-zoom from drifting away from config.json.
+  const contents = mainWindow.webContents
+  const applyConfiguredZoom = (): void => {
+    if (!contents.isDestroyed()) {
+      contents.setZoomFactor(readAppConfig().zoom / 100)
+    }
+  }
+  applyConfiguredZoom()
+  void contents.setVisualZoomLevelLimits(1, 1)
+  contents.on('dom-ready', applyConfiguredZoom)
+  contents.on('did-finish-load', applyConfiguredZoom)
+
   const devUrl = process.env['ELECTRON_RENDERER_URL']
   if (!app.isPackaged && devUrl) {
     void mainWindow.loadURL(devUrl)
@@ -151,7 +165,23 @@ app.on('second-instance', () => {
   }
 })
 
+function installApplicationMenu(): void {
+  // Replace Electron's default menu so built-in View zoom accelerators
+  // (Ctrl+= / Ctrl+- / Ctrl+0) do not mutate zoomLevel behind config.json's back.
+  const template: MenuItemConstructorOptions[] = []
+  if (process.platform === 'darwin') template.push({ role: 'appMenu' })
+  template.push({ role: 'editMenu' })
+  if (!app.isPackaged) {
+    template.push({
+      label: 'View',
+      submenu: [{ role: 'reload' }, { role: 'forceReload' }, { role: 'toggleDevTools' }]
+    })
+  }
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
 app.whenReady().then(() => {
+  installApplicationMenu()
   hardenSession()
   hardenWebContents()
 

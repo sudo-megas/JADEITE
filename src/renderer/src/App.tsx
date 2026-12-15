@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 import type { LockReason, RecoveryKeyIssue } from '@shared/ipc-contract'
+import { DEFAULT_ZOOM_PERCENT, stepZoomPercent } from '@shared/zoom.js'
 
 import { BackupPrompt } from './screens/BackupPrompt'
 import { FirstRun } from './screens/FirstRun'
@@ -96,6 +97,35 @@ export function App(): ReactElement {
     // the owner's language.
     void loadAppearance().then(refresh)
   }, [loadAppearance, refresh])
+
+  // Global zoom shortcuts (Ctrl/Cmd + +, =, -, 0) live here rather than inside
+  // Shell so scaling works consistently on the lock and ceremony screens too.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      if ((!event.ctrlKey && !event.metaKey) || event.altKey) return
+
+      const { key, code, shiftKey } = event
+      if (key === '+' || key === '=' || code === 'NumpadAdd') {
+        event.preventDefault()
+        const { zoom, setZoom } = useAppStore.getState()
+        void setZoom(stepZoomPercent(zoom, 1))
+        return
+      }
+      if (key === '-' || code === 'NumpadSubtract') {
+        event.preventDefault()
+        const { zoom, setZoom } = useAppStore.getState()
+        void setZoom(stepZoomPercent(zoom, -1))
+        return
+      }
+      if ((key === '0' && !shiftKey) || code === 'Numpad0') {
+        event.preventDefault()
+        void useAppStore.getState().setZoom(DEFAULT_ZOOM_PERCENT)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   // The vault can lock itself while the renderer is showing something else.
   //

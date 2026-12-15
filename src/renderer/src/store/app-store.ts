@@ -23,6 +23,7 @@ import { create } from 'zustand'
 import { registerVaultScoped } from './vault-scoped.js'
 
 import { SETTING_KEYS } from '@shared/ipc-contract'
+import { DEFAULT_ZOOM_PERCENT, normalizeZoomPercent } from '@shared/zoom.js'
 import { applyPalette } from '../theme/apply.js'
 import { FALLBACK_PALETTE_ID, isKnownPaletteId, paletteById } from '@shared/theme/palettes/index.js'
 import { DEFAULT_LANGUAGE, isAppLanguage, setLanguage as applyLanguage } from '../i18n/index.js'
@@ -66,6 +67,7 @@ export const PRICE_REFRESH_CHOICES: readonly number[] = Object.freeze([0, 15, 30
 interface AppState {
   paletteId: string
   language: AppLanguage
+  zoom: number
   autoLockMinutes: number
   /** Minutes between automatic price refreshes; 0 is off (§14). */
   priceRefreshMinutes: number
@@ -79,6 +81,7 @@ interface AppState {
   forgetVaultSettings(): void
   setPalette(id: string): Promise<void>
   setLanguage(language: AppLanguage): Promise<void>
+  setZoom(percent: number): Promise<void>
   /** Write the interval into the vault. Refuses anything not on the list. */
   setPriceRefreshMinutes(minutes: number): Promise<void>
 }
@@ -90,6 +93,7 @@ function paint(paletteId: string): void {
 export const useAppStore = create<AppState>((set, get) => ({
   paletteId: FALLBACK_PALETTE_ID,
   language: DEFAULT_LANGUAGE,
+  zoom: DEFAULT_ZOOM_PERCENT,
   autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES,
   priceRefreshMinutes: DEFAULT_PRICE_REFRESH_MINUTES,
   appearanceLoaded: false,
@@ -99,10 +103,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     const paletteId = isKnownPaletteId(config.palette) ? config.palette : FALLBACK_PALETTE_ID
     const language = isAppLanguage(config.language) ? config.language : DEFAULT_LANGUAGE
+    const zoom = normalizeZoomPercent(config.zoom) ?? DEFAULT_ZOOM_PERCENT
 
     paint(paletteId)
     await applyLanguage(language)
-    set({ paletteId, language, appearanceLoaded: true })
+    set({ paletteId, language, zoom, appearanceLoaded: true })
   },
 
   /**
@@ -163,6 +168,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     await applyLanguage(language)
     set({ language })
     await window.jadeite.config.set({ language })
+  },
+
+  async setZoom(percent) {
+    const next = normalizeZoomPercent(percent)
+    if (next === null || next === get().zoom) return
+    set({ zoom: next })
+    const saved = await window.jadeite.config.set({ zoom: next })
+    if (get().zoom === next && saved.zoom !== next) {
+      set({ zoom: saved.zoom })
+    }
   },
 
   /**

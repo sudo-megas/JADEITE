@@ -30,6 +30,7 @@ import { join } from 'node:path'
 
 import { DEFAULT_APP_CONFIG, type AppConfig } from '../../shared/ipc-contract.js'
 import { isKnownPaletteId } from '../../shared/theme/palettes/index.js'
+import { normalizeZoomPercent } from '../../shared/zoom.js'
 
 export const CONFIG_FORMAT = 1
 
@@ -96,6 +97,7 @@ export function readAppConfig(): AppConfig {
 
   const palette = raw['palette']
   const language = raw['language']
+  const zoom = normalizeZoomPercent(raw['zoom'])
 
   return {
     format: CONFIG_FORMAT,
@@ -103,7 +105,8 @@ export function readAppConfig(): AppConfig {
       typeof palette === 'string' && isKnownPaletteId(palette)
         ? palette
         : DEFAULT_APP_CONFIG.palette,
-    language: language === 'tr' || language === 'en' ? language : DEFAULT_APP_CONFIG.language
+    language: language === 'tr' || language === 'en' ? language : DEFAULT_APP_CONFIG.language,
+    zoom: zoom ?? DEFAULT_APP_CONFIG.zoom
   }
 }
 
@@ -138,6 +141,7 @@ export function writeAppConfig(config: AppConfig): void {
 /** Apply a partial change and persist it, returning the config now in force. */
 export function updateAppConfig(patch: Partial<AppConfig>): AppConfig {
   const current = readAppConfig()
+  const nextZoom = normalizeZoomPercent(patch.zoom)
   const next: AppConfig = {
     format: CONFIG_FORMAT,
     palette:
@@ -145,7 +149,8 @@ export function updateAppConfig(patch: Partial<AppConfig>): AppConfig {
         ? patch.palette
         : current.palette,
     language:
-      patch.language === 'tr' || patch.language === 'en' ? patch.language : current.language
+      patch.language === 'tr' || patch.language === 'en' ? patch.language : current.language,
+    zoom: nextZoom ?? current.zoom
   }
   writeAppConfig(next)
   return next

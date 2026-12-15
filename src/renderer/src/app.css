@@ -13,6 +13,7 @@
   place-items: center;
   min-height: 100%;
   padding: 32px;
+  overflow-y: auto;
 }
 
 .panel {
@@ -245,6 +246,8 @@ button {
 .rail {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
   background: var(--surface-raised);
   border-right: 1px solid var(--border);
   padding: 24px 12px 16px;
@@ -357,7 +360,8 @@ button {
 }
 
 .content {
-  overflow-y: auto;
+  min-width: 0;
+  overflow: auto;
   padding: 40px 44px;
 }
 
@@ -595,6 +599,72 @@ button {
   background: var(--accent);
   color: var(--text-on-accent);
   font-weight: 600;
+}
+
+.zoom-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  max-width: 460px;
+}
+
+.zoom-slider {
+  flex: 1 1 180px;
+  min-width: 80px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.zoom-step {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.zoom-step:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.zoom-step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.zoom-value {
+  min-width: 52px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.zoom-reset {
+  padding: 6px 10px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.zoom-reset:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.zoom-reset:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .status-row {

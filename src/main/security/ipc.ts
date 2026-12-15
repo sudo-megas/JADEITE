@@ -173,14 +173,20 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     if (typeof patch !== 'object' || patch === null) return configOrDefault()
     const raw = patch as Record<string, unknown>
     try {
-      // Only the two fields are accepted, and each is validated again inside
+      // Only the known fields are accepted, and each is validated again inside
       // updateAppConfig before it reaches the file.
-      return updateAppConfig({
+      const next = updateAppConfig({
         ...(typeof raw['palette'] === 'string' ? { palette: raw['palette'] } : {}),
         ...(raw['language'] === 'tr' || raw['language'] === 'en'
           ? { language: raw['language'] }
-          : {})
+          : {}),
+        ...(typeof raw['zoom'] === 'number' ? { zoom: raw['zoom'] } : {})
       })
+      const win = getWindow()
+      if (win && !win.isDestroyed()) {
+        win.webContents.setZoomFactor(next.zoom / 100)
+      }
+      return next
     } catch {
       // The write failed and the renderer is told what is still true rather
       // than why. Appearance is the one thing in this application that may be

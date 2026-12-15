@@ -448,7 +448,7 @@ test('a config write that fails carries no filesystem path back', async () => {
     })
 
     expect(outcome.rejected, 'the handler resolved rather than throwing').toBe(false)
-    expect(outcome.keys).toEqual(['format', 'language', 'palette'])
+    expect(outcome.keys).toEqual(['format', 'language', 'palette', 'zoom'])
     expect(outcome.text).not.toContain('/')
     // Not `EACCES` by name. That was the errno the chmod mechanism produced, at
     // `openSync`; the occupying directory fails one step later at the rename,
@@ -458,7 +458,7 @@ test('a config write that fails carries no filesystem path back', async () => {
     expect(outcome.text).not.toMatch(/\bE[A-Z]{2,}\b/)
     // And the write really did fail. Without this the test cannot tell a
     // swallowed failure from a success: both branches of the handler return an
-    // `AppConfig` with these three keys and no path in it, so every assertion
+    // `AppConfig` with these four keys and no path in it, so every assertion
     // above would hold if the mechanism ever stopped failing. The requested
     // palette coming back would mean the write landed.
     expect(

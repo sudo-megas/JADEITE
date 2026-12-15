@@ -115,8 +115,9 @@ test('config.json holds appearance and nothing else', async () => {
   await session.app.close()
 
   const config = JSON.parse(readFileSync(session.configPath, 'utf8'))
-  expect(Object.keys(config).sort()).toEqual(['format', 'language', 'palette'])
+  expect(Object.keys(config).sort()).toEqual(['format', 'language', 'palette', 'zoom'])
   expect(config.palette).toBe('nord')
+  expect(config.zoom).toBe(100)
 
   // It lives outside the data directory, so §4.1 still holds there.
   expect(readdirSync(session.vaultDir).sort()).toEqual(['jadeite.db', 'jadeite.keys'])
@@ -325,4 +326,61 @@ test('the rail head fits the rail, at every size the mark has ever been', async 
   const lockMark = await session.page.locator('.brand-mark').first().boundingBox()
   expect(lockMark?.width, 'the lock screen mark is not 66px wide').toBeCloseTo(66, 2)
   expect(lockMark?.height, 'the lock screen mark is not 66px tall').toBeCloseTo(66, 2)
+})
+
+async function currentZoomFactor(s: Session): Promise<number> {
+  return await s.app.evaluate(
+    ({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.getZoomFactor() ?? 1
+  )
+}
+
+test('zoom scales the window via slider and shortcuts, persists across lock and relaunch, and resets', async () => {
+  session = await launchFresh()
+  await createVaultAndEnter(session)
+
+  await expect.poll(() => currentZoomFactor(session)).toBeCloseTo(1, 2)
+
+  await session.page.getByTestId('nav-settings').click()
+  await expect(session.page.getByTestId('zoom-value')).toHaveText('%100')
+  await expect(session.page.getByTestId('zoom-reset')).toBeDisabled()
+
+  // Slider adjustment scales the Electron webContents and updates readout.
+  await session.page.getByTestId('zoom-slider').fill('120')
+  await expect(session.page.getByTestId('zoom-value')).toHaveText('%120')
+  await expect(session.page.getByTestId('zoom-reset')).toBeEnabled()
+  await expect.poll(() => currentZoomFactor(session)).toBeCloseTo(1.2, 2)
+
+  // Locking preserves the chosen zoom on the lock screen.
+  await session.page.getByTestId('nav-lock').click()
+  await expect(session.page.getByTestId('submit')).toBeVisible()
+  await expect.poll(() => currentZoomFactor(session)).toBeCloseTo(1.2, 2)
+
+  // Keyboard shortcuts work on the lock screen too.
+  await session.page.keyboard.press('Control+Minus')
+  await expect.poll(() => currentZoomFactor(session)).toBeCloseTo(1.15, 2)
+
+  await session.page.keyboard.press('Control+Equal')
+  await expect.poll(() => currentZoomFactor(session)).toBeCloseTo(1.2, 2)
+
+  // Relaunch restores the persisted zoom before unlock.
+  session = await session.relaunch()
+  await expect(session.page.getByTestId('submit')).toBeVisible()
+  await expect.poll(() => currentZoomFactor(session)).toBeCloseTo(1.2, 2)
+
+  await unlockAndEnter(session)
+  await session.page.getByTestId('nav-settings').click()
+  await expect(session.page.getByTestId('zoom-value')).toHaveText('%120')
+
+  // Reset button restores 100%, and Ctrl+0 works inside the shell.
+  await session.page.getByTestId('zoom-reset').click()
+  await expect(session.page.getByTestId('zoom-value')).toHaveText('%100')
+  await expect.poll(() => currentZoomFactor(session)).toBeCloseTo(1, 2)
+
+  await session.page.getByTestId('zoom-in').click()
+  await expect(session.page.getByTestId('zoom-value')).toHaveText('%105')
+  await expect.poll(() => currentZoomFactor(session)).toBeCloseTo(1.05, 2)
+
+  await session.page.keyboard.press('Control+0')
+  await expect(session.page.getByTestId('zoom-value')).toHaveText('%100')
+  await expect.poll(() => currentZoomFactor(session)).toBeCloseTo(1, 2)
 })
